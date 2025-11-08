@@ -21,6 +21,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -44,5 +45,57 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Cek apakah user adalah Admin
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
+     * Cek apakah user adalah Peserta
+     */
+    public function isPeserta(): bool
+    {
+        return $this->role === 'peserta';
+    }
+
+    /**
+     * Relasi ke ProgresBelajar
+     */
+    public function progresBelajar(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProgresBelajar::class);
+    }
+
+    /**
+     * Relasi ke UserKelas (enrollment)
+     */
+    public function userKelas(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserKelas::class);
+    }
+
+    /**
+     * Relasi ke Certificate
+     */
+    public function certificates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Certificate::class);
+    }
+
+    /**
+     * Get active enrollment (kelas yang sedang diikuti)
+     */
+    public function activeEnrollment(): ?\App\Models\UserKelas
+    {
+        return $this->userKelas()
+            ->whereIn('status', ['enrolled', 'in_progress'])
+            ->with('kelas')
+            ->latest('enrolled_at')
+            ->first();
     }
 }
